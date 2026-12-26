@@ -1,0 +1,54 @@
+# stackterm
+
+A small GTK4 + VTE terminal with tabs as icons in a narrow strip on the left.
+
+Each tab shows as a small terminal frame with its number inside. While a
+full-screen text program runs, the frame shows that program instead: an
+editor (nano, vim, emacs, ...), a file manager (mc, ranger, ...), a system
+monitor (top, htop, ...) or an orange asterisk for Claude Code. An orange dot
+marks new output in a background tab. Hover an icon to see the tab's title in
+the title bar.
+
+stackterm draws its own title bar and frame in the colours of the labwc
+theme (`#353535`), so the title bar and tab strip form one surface. Drag the
+title bar to move, double-click it to maximize, right-click it for the
+compositor's window menu.
+
+## Build
+
+    su -c 'apt install build-essential pkg-config libgtk-4-dev libvte-2.91-gtk4-dev'
+    make
+    ./stackterm
+    make install        # to ~/.local: binary, .desktop file and icon
+                        # (PREFIX=/usr/local to change)
+
+## Keys
+
+| Keys                        | Action                         |
+|-----------------------------|--------------------------------|
+| Ctrl+T                      | New tab (same directory)       |
+| Ctrl+Shift+T                | Send ^T to the program         |
+| Ctrl+Shift+W                | Close tab                      |
+| Ctrl+Shift+N                | New window                     |
+| Ctrl+PgUp / Ctrl+PgDn       | Previous / next tab            |
+| Ctrl+Shift+PgUp / PgDn      | Move tab up / down             |
+| Alt+1 … Alt+9               | Go to tab 1–9                  |
+| Ctrl+C / Ctrl+V             | Copy (or interrupt) / paste    |
+| Ctrl+Shift+C / Ctrl+Shift+V | Send ^C / ^V to the program    |
+| Ctrl+= / Ctrl+- / Ctrl+0    | Zoom in / out / reset          |
+| Ctrl+Shift+B                | Toggle sidebar                 |
+| F11                         | Toggle full screen             |
+
+Middle-click in the terminal copies the selected text to the clipboard;
+right-click pastes the clipboard. Programs that use the mouse, such as mc,
+still get their right-clicks, but not the middle button.
+
+Drag a tab icon to reorder it; drop it in the empty space at the bottom to
+park it, or drag a parked tab up among the others to unpark it.
+Middle-click a tab icon to park it at the bottom of the sidebar (several can
+be parked there); middle-click a parked tab to move it back to the end of the
+tabs at the top. Shift+middle-click a tab icon to close it. Middle-click empty
+sidebar space for a new tab.
+Right-click a tab icon for Move to top / up / down / to bottom, Park
+(or Unpark) and Close tab. Tab titles come from the shell's
+window-title escape sequence (Debian's default bash prompt sets it).
