@@ -1,4 +1,6 @@
 /*
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
  * stackterm — a GTK4 + VTE terminal with a vertical tab toolbar.
  *
  * Each tab is an icon in a narrow strip on the left. An idle shell shows as

@@ -52,3 +52,10 @@ sidebar space for a new tab.
 Right-click a tab icon for Move to top / up / down / to bottom, Park
 (or Unpark) and Close tab. Tab titles come from the shell's
 window-title escape sequence (Debian's default bash prompt sets it).
+
+## License
+
+StackTerm is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version. See [LICENSE](LICENSE).
