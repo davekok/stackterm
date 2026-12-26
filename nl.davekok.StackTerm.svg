@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
   <!-- two terminals stacked, as the tabs stack: the red console with its prompt
        cut out sits in front at the top right, blue behind at the bottom left,
-       with a clear gap between them -->
+       with a clear gap between them, on a black rounded frame like StackFolder's -->
   <defs>
     <mask id="gap" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128">
       <rect width="128" height="128" fill="#fff"/>
@@ -13,6 +13,9 @@
       <rect x="76" y="54" width="28" height="9" rx="4.5" fill="#000"/>
     </mask>
   </defs>
-  <rect x="6" y="42" width="88" height="80" rx="10" fill="#3a7bd0" mask="url(#gap)"/>
-  <rect x="32" y="8" width="90" height="80" rx="10" fill="#ff4f4f" mask="url(#prompt)"/>
+  <rect x="4" y="4" width="120" height="120" rx="26" fill="#000"/>
+  <g transform="translate(64 64) scale(0.74) translate(-64 -65)">
+    <rect x="6" y="42" width="88" height="80" rx="10" fill="#3a7bd0" mask="url(#gap)"/>
+    <rect x="32" y="8" width="90" height="80" rx="10" fill="#ff4f4f" mask="url(#prompt)"/>
+  </g>
 </svg>
