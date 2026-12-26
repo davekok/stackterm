@@ -1,7 +1,7 @@
 PKGS    = gtk4 vte-2.91-gtk4
 PREFIX ?= $(HOME)/.local
 APP_ID  = nl.davekok.StackTerm
-VERSION = 0.1.0
+VERSION = 0.1.1
 
 CFLAGS ?= -O2 -g
 CFLAGS += -Wall -Wextra -DVERSION=\"$(VERSION)\" $(shell pkg-config --cflags $(PKGS))
