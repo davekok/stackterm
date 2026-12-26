@@ -64,6 +64,7 @@ struct _StWindow {
     StTab          *hover_tab; /* tab icon under the pointer, shown in the title bar */
     guint32         middle_time; /* time of the last middle-click a tab handled */
     guint           poll_id;
+    gint64          state_changed_at; /* last full screen / maximized switch */
     const char     *hint;      /* hint shown in place of the terminal title (left) */
     const char     *hint_right;/* hint shown next to the app name (right) */
     GtkWidget      *hint_label;/* the right-hand hint label */
@@ -1366,6 +1367,26 @@ static void on_maximize(GtkButton *b, StWindow *st)
         gtk_window_maximize(st->window);
 }
 
+/*
+ * On labwc with the Xfce panel, switching full screen or maximized makes the
+ * compositor hand keyboard focus to another surface (panel or desktop) a few
+ * milliseconds later. When the window loses focus right after such a switch,
+ * ask for it back.
+ */
+static void on_window_state_changed(GObject *obj, GParamSpec *pspec, StWindow *st)
+{
+    (void)obj; (void)pspec;
+    st->state_changed_at = g_get_monotonic_time();
+}
+
+static void on_active_changed(GObject *obj, GParamSpec *pspec, StWindow *st)
+{
+    (void)obj; (void)pspec;
+    if (!gtk_window_is_active(st->window) &&
+        g_get_monotonic_time() - st->state_changed_at < G_USEC_PER_SEC)
+        gtk_window_present(st->window);
+}
+
 static void on_maximized_changed(GObject *obj, GParamSpec *pspec, StWindow *st)
 {
     (void)obj; (void)pspec;
@@ -1462,6 +1483,9 @@ static void build_titlebar(StWindow *st)
     gtk_window_set_titlebar(st->window, handle);
 
     g_signal_connect(st->window, "notify::maximized", G_CALLBACK(on_maximized_changed), st);
+    g_signal_connect(st->window, "notify::maximized", G_CALLBACK(on_window_state_changed), st);
+    g_signal_connect(st->window, "notify::fullscreened", G_CALLBACK(on_window_state_changed), st);
+    g_signal_connect(st->window, "notify::is-active", G_CALLBACK(on_active_changed), st);
 }
 
 /* ------------------------------------------------------------------ */
