@@ -2,6 +2,8 @@
 
 A small GTK4 + VTE terminal with tabs as icons in a narrow strip on the left.
 
+![StackTerm with five tabs: a shell, nano, Claude Code, top and a parked shell](docs/screenshot.png)
+
 Each tab shows as a small terminal frame with its number inside. While a
 full-screen text program runs, the frame shows that program instead: an
 editor (nano, vim, emacs, ...), a file manager (mc, ranger, ...), a system
