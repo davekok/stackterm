@@ -1,6 +1,6 @@
 # stackterm
 
-A small GTK4 + VTE terminal with tabs as icons in a narrow strip on the left.
+A small GTK4 + VTE terminal app with vertical tabs.
 
 ![StackTerm with five tabs: a shell, nano, Claude Code, top and a parked shell](docs/screenshot.png)
 
