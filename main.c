@@ -1386,10 +1386,9 @@ static void on_maximize(GtkButton *b, StWindow *st)
 }
 
 /*
- * On labwc with the Xfce panel, switching full screen or maximized makes the
- * compositor hand keyboard focus to another surface (panel or desktop) a few
- * milliseconds later. When the window loses focus right after such a switch,
- * ask for it back.
+ * Switching full screen or maximized can make the compositor hand keyboard
+ * focus to another surface (a panel or the desktop) a few milliseconds later.
+ * When the window loses focus right after such a switch, ask for it back.
  */
 static void on_window_state_changed(GObject *obj, GParamSpec *pspec, StWindow *st)
 {
