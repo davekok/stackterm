@@ -15,7 +15,7 @@
 
 #define APP_ID "nl.davekok.StackTerm"
 #ifndef VERSION
-#define VERSION "0.1.2"   /* normally set by the Makefile */
+#define VERSION "0.1.3"   /* normally set by the Makefile */
 #endif
 #define SCROLLBACK_LINES 10000
 #define ICON_SHELL "utilities-terminal-symbolic"
