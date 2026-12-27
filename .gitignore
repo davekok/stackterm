@@ -1,3 +1,9 @@
 stackterm
 nl.davekok.StackTerm.desktop
 .idea/
+debian/.debhelper/
+debian/stackterm/
+debian/files
+debian/*.substvars
+debian/debhelper-build-stamp
+debian/*.debhelper.log

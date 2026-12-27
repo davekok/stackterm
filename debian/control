@@ -1,0 +1,19 @@
+Source: stackterm
+Section: x11
+Priority: optional
+Maintainer: Dave Kok <email@davekok.nl>
+Build-Depends: debhelper-compat (= 13), pkg-config, libgtk-4-dev, libvte-2.91-gtk4-dev
+Standards-Version: 4.7.0
+Homepage: https://github.com/davekok/stackterm
+Vcs-Browser: https://github.com/davekok/stackterm
+Vcs-Git: https://github.com/davekok/stackterm.git
+Rules-Requires-Root: no
+
+Package: stackterm
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: terminal with vertical tabs
+ StackTerm is a small GTK 4 terminal built on VTE. Its tabs sit in a
+ vertical strip on the left: an icon per tab shows what runs in it, with a
+ dot when a background tab has new output. "stackterm -e COMMAND" runs a
+ command in a new tab.

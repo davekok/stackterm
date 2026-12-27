@@ -10,7 +10,7 @@ CFLAGS += -Wall -Wextra -DVERSION=\"$(VERSION)\" $(shell pkg-config --cflags $(P
 LDLIBS += $(shell pkg-config --libs $(PKGS)) -lm
 
 stackterm: main.c Makefile
-	$(CC) $(CFLAGS) -o $@ $< $(LDLIBS) $(LDFLAGS)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -o $@ $< $(LDFLAGS) $(LDLIBS)
 
 # The desktop file must be named after the app ID: on Wayland, panels and
 # docks find a window's icon through it.
@@ -23,7 +23,10 @@ install: stackterm
 	    install -Dm644 $(APP_ID)-small.svg \
 	        $(DESTDIR)$(PREFIX)/share/icons/hicolor/$${size}x$${size}/apps/$(APP_ID).svg; \
 	done
-	-update-desktop-database -q $(DESTDIR)$(PREFIX)/share/applications 2>/dev/null
+	# caches are for installs on this machine; a package's triggers do its own
+	if [ -z "$(DESTDIR)" ]; then \
+	    update-desktop-database -q $(PREFIX)/share/applications 2>/dev/null || true; \
+	fi
 
 uninstall:
 	rm -f $(DESTDIR)$(PREFIX)/bin/stackterm \
