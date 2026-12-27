@@ -3,7 +3,7 @@
        chevron and a white stripe for the command; on a black rounded frame
        like StackFolder's -->
   <rect x="4" y="4" width="120" height="120" rx="26" fill="#000"/>
-  <rect x="18" y="28" width="92" height="72" rx="9" fill="#000" stroke="#8a8a88" stroke-width="4"/>
+  <rect x="18" y="28" width="92" height="72" rx="9" fill="#000" stroke="#8a8a88" stroke-width="8"/>
   <path d="M34 50l13 14l-13 14" fill="none" stroke="#ff4f4f" stroke-width="5"
         stroke-linecap="round" stroke-linejoin="round"/>
   <rect x="56" y="73" width="36" height="5" rx="2.5" fill="#ffffff"/>
