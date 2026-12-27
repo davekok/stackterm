@@ -8,6 +8,7 @@
  * the icon shows that program (editor, ssh, top, ...). A dot marks new
  * output in background tabs.
  */
+#include <sys/wait.h>
 #include <gtk/gtk.h>
 #include <vte/vte.h>
 #include <unistd.h>
@@ -33,6 +34,7 @@ typedef struct _StWindow StWindow;
 typedef struct {
     StWindow    *win;
     VteTerminal *term;       /* NULL once the terminal is finalized */
+    char        *command;    /* stackterm -e: what runs instead of the shell */
     GtkWidget   *row;        /* NULL once the row is finalized */
     GtkWidget   *page;       /* stack child: terminal + scrollbar */
     GtkWidget   *tile;       /* numbered frame, shown while the shell is idle */
@@ -73,7 +75,7 @@ struct _StWindow {
 static StWindow *window_new(GtkApplication *app);
 static GdkContentProvider *on_drag_prepare(GtkDragSource *src, double x, double y, StTab *tab);
 static void on_drag_begin(GtkDragSource *src, GdkDrag *drag, StTab *tab);
-static void tab_new(StWindow *st, const char *cwd);
+static void tab_new(StWindow *st, const char *cwd, char **command);
 
 /* ------------------------------------------------------------------ */
 /* Colours                                                            */
@@ -151,6 +153,7 @@ static void tab_term_gone(gpointer data)
 {
     StTab *tab = data;
     tab->term = NULL;
+    g_clear_pointer(&tab->command, g_free);
     g_rc_box_release(tab);
 }
 
@@ -734,7 +737,10 @@ static void on_spawned(VteTerminal *term, GPid pid, GError *error, gpointer data
 {
     (void)data;
     if (error) {
-        g_warning("failed to spawn shell: %s", error->message);
+        g_warning("failed to spawn: %s", error->message);
+        char *msg = g_strdup_printf("[%s]\r\n", error->message);
+        vte_terminal_feed(term, msg, -1);
+        g_free(msg);
         return;
     }
     StTab *tab = g_object_get_data(G_OBJECT(term), "st-tab");
@@ -744,7 +750,16 @@ static void on_spawned(VteTerminal *term, GPid pid, GError *error, gpointer data
 
 static void on_child_exited(VteTerminal *term, int status, StTab *tab)
 {
-    (void)term; (void)status;
+    (void)term;
+    /* a command that failed stays, so its message can be read */
+    if (tab->command && tab_live(tab) && status != 0) {
+        char *msg = WIFEXITED(status)
+            ? g_strdup_printf("\r\n[%s exited with status %d]\r\n", tab->command, WEXITSTATUS(status))
+            : g_strdup_printf("\r\n[%s ended by signal %d]\r\n", tab->command, WTERMSIG(status));
+        vte_terminal_feed(tab->term, msg, -1);
+        g_free(msg);
+        return;
+    }
     tab_close(tab);  /* no-op when the window itself is going away */
 }
 
@@ -821,11 +836,14 @@ static void on_row_click(GtkGestureClick *gesture, int n_press,
 /* ------------------------------------------------------------------ */
 /* Creating tabs                                                      */
 
-static void tab_new(StWindow *st, const char *cwd)
+/* A tab in cwd running command (a NULL-terminated argv), or the user's shell */
+static void tab_new(StWindow *st, const char *cwd, char **command)
 {
     StTab *tab = g_rc_box_new0(StTab);
     tab->win = st;
     tab->icon_name = ICON_SHELL;
+    if (command && command[0])
+        tab->command = g_strdup(command[0]);
     tab->quiet_until = g_get_monotonic_time() + 2 * G_USEC_PER_SEC;
 
     /* Terminal page: VteTerminal + scrollbar */
@@ -917,12 +935,12 @@ static void tab_new(StWindow *st, const char *cwd)
     g_signal_connect(tab->term, "contents-changed",
                      G_CALLBACK(on_contents_changed), tab);
 
-    /* Spawn the user's shell */
+    /* Spawn the command, or the user's shell */
     char *shell = vte_get_user_shell();
     char *argv[] = { shell ? shell : (char *)"/bin/sh", NULL };
     vte_terminal_spawn_async(tab->term, VTE_PTY_DEFAULT,
                              cwd ? cwd : g_get_home_dir(),
-                             argv, NULL, G_SPAWN_SEARCH_PATH,
+                             command && command[0] ? command : argv, NULL, G_SPAWN_SEARCH_PATH,
                              NULL, NULL, NULL,
                              -1, NULL, on_spawned, NULL);
     g_free(shell);
@@ -934,7 +952,7 @@ static void tab_new_from_current(StWindow *st)
 {
     StTab *cur = current_tab(st);
     char *cwd = cur ? tab_cwd(cur) : NULL;
-    tab_new(st, cwd);
+    tab_new(st, cwd, NULL);
     g_free(cwd);
 }
 
@@ -1164,7 +1182,7 @@ SHORTCUT(sc_new_window)
     StTab *cur = current_tab(st);
     char *cwd = cur ? tab_cwd(cur) : NULL;
     StWindow *nw = window_new(st->app);
-    tab_new(nw, cwd);
+    tab_new(nw, cwd, NULL);
     gtk_window_present(nw->window);
     g_free(cwd);
     return TRUE;
@@ -1564,6 +1582,7 @@ static StWindow *window_new(GtkApplication *app)
     StWindow *st = g_new0(StWindow, 1);
     st->app = app;
     st->window = GTK_WINDOW(gtk_application_window_new(app));
+    g_object_set_data(G_OBJECT(st->window), "st-window", st);
     g_object_set_data_full(G_OBJECT(st->window), "st-window", st, window_free);
     gtk_window_set_title(st->window, "StackTerm");
     gtk_window_set_default_size(st->window, 1000, 600);
@@ -1664,21 +1683,45 @@ static StWindow *window_new(GtkApplication *app)
 
 /* ------------------------------------------------------------------ */
 
-static void on_activate(GtkApplication *app, gpointer data)
+/*
+ * Every launch, the first or a later one passed on to the first, opens a
+ * window in the directory it was started in. "stackterm -e COMMAND [ARG...]"
+ * runs COMMAND instead of the shell, in a new tab of the window last used;
+ * main() turns the -e into "--" so GApplication leaves what follows alone.
+ */
+static int on_command_line(GApplication *app, GApplicationCommandLine *cl, gpointer data)
 {
     (void)data;
-    StWindow *st = window_new(app);
-    char *cwd = g_get_current_dir();
-    tab_new(st, cwd);
-    g_free(cwd);
+    int argc;
+    char **argv = g_application_command_line_get_arguments(cl, &argc);
+    /* what GApplication's option parsing left; it drops the "--" itself
+     * unless an option-like argument follows */
+    char **command = argv + 1;
+    if (*command && g_str_equal(*command, "--"))
+        command++;
+    if (!*command)
+        command = NULL;
+    /* a command goes in a tab of the window last used, if there is one */
+    GtkWindow *active = command ? gtk_application_get_active_window(GTK_APPLICATION(app)) : NULL;
+    StWindow *st = active ? g_object_get_data(G_OBJECT(active), "st-window") : NULL;
+    if (!st)
+        st = window_new(GTK_APPLICATION(app));
+    tab_new(st, g_application_command_line_get_cwd(cl), command);
     gtk_window_present(st->window);
+    g_strfreev(argv);
+    return 0;
 }
 
 int main(int argc, char **argv)
 {
-    GtkApplication *app = gtk_application_new(APP_ID, G_APPLICATION_DEFAULT_FLAGS);
+    for (int i = 1; i < argc; i++)
+        if (g_str_equal(argv[i], "-e") || g_str_equal(argv[i], "--")) {
+            argv[i] = (char *)"--";
+            break;
+        }
+    GtkApplication *app = gtk_application_new(APP_ID, G_APPLICATION_HANDLES_COMMAND_LINE);
     gtk_window_set_default_icon_name(APP_ID);
-    g_signal_connect(app, "activate", G_CALLBACK(on_activate), NULL);
+    g_signal_connect(app, "command-line", G_CALLBACK(on_command_line), NULL);
     int status = g_application_run(G_APPLICATION(app), argc, argv);
     g_object_unref(app);
     return status;

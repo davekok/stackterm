@@ -24,6 +24,16 @@ compositor's window menu.
     make install        # to ~/.local: binary, .desktop file and icon
                         # (PREFIX=/usr/local to change)
 
+## Running a command
+
+    stackterm -e COMMAND [ARG...]
+
+runs COMMAND instead of your shell (`stackterm -e btop`, say), in a new tab
+of the window last used, or a new window if there is none. The tab closes
+when COMMAND ends; if it fails, the tab stays to show its exit status.
+Without `-e`, every launch opens a window in the directory it was started
+in.
+
 ## Keys
 
 | Keys                        | Action                         |
