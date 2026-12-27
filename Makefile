@@ -1,7 +1,7 @@
 PKGS    = gtk4 vte-2.91-gtk4
 PREFIX ?= $(HOME)/.local
 APP_ID  = nl.davekok.StackTerm
-VERSION = 0.2.0
+VERSION = 0.2.1
 # sizes that get the bolder small icon instead of the scalable one
 SMALL_ICONS = 16 24 32 48
 
