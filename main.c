@@ -14,14 +14,15 @@
 #include <unistd.h>
 #include <math.h>
 
+#include "client/stack-theme-client.h"
+
 #define APP_ID "nl.davekok.StackTerm"
 #ifndef VERSION
-#define VERSION "0.2.2"   /* normally set by the Makefile */
+#define VERSION "0.2.3"   /* normally set by the Makefile */
 #endif
 #define SCROLLBACK_LINES 10000
 #define ICON_SHELL "utilities-terminal-symbolic"
 #define ICON_CLAUDE "st:claude"   /* drawn by tile_draw, not a theme icon */
-#define FRAME_COLOR "#353535"  /* labwc theme's window.active.title.bg.color */
 
 typedef struct _StWindow StWindow;
 
@@ -80,21 +81,50 @@ static void tab_new(StWindow *st, const char *cwd, char **command);
 /* ------------------------------------------------------------------ */
 /* Colours                                                            */
 
-static const char *palette_hex[16] = {
-    "#2e3436", "#cc0000", "#4e9a06", "#c4a000",
-    "#3465a4", "#75507b", "#06989a", "#d3d7cf",
-    "#555753", "#ef2929", "#8ae234", "#fce94f",
-    "#729fcf", "#ad7fa8", "#34e2e2", "#eeeeec",
-};
+/*
+ * Colours come from the Stack theme (libstacktheme when it is installed,
+ * the built-in Stack Dark colours when it isn't): the CSS below uses its
+ * custom properties, the terminal and the cairo drawing ask for them here.
+ */
 
+/* The terminal's palette (Tango in Stack Dark), text, background, cursor
+ * and font, from the theme. Again for every terminal when it changes. */
 static void apply_colors(VteTerminal *term)
 {
-    GdkRGBA fg, bg, palette[16];
-    gdk_rgba_parse(&fg, "#d8d8d8");
-    gdk_rgba_parse(&bg, "#000000");
+    GdkRGBA fg = stack_theme_client_rgba(STACK_THEME_TERM_FG);
+    GdkRGBA bg = stack_theme_client_rgba(STACK_THEME_TERM_BG);
+    GdkRGBA cursor = stack_theme_client_rgba(STACK_THEME_TERM_CURSOR);
+    GdkRGBA palette[16];
     for (int i = 0; i < 16; i++)
-        gdk_rgba_parse(&palette[i], palette_hex[i]);
+        palette[i] = stack_theme_client_rgba(STACK_THEME_TERM_0 + i);
     vte_terminal_set_colors(term, &fg, &bg, palette, 16);
+    vte_terminal_set_color_cursor(term, &cursor);
+
+    /* font-term: empty means VTE's default, the system monospace */
+    const char *family = stack_theme_client_font_family(STACK_THEME_FONT_TERM);
+    PangoFontDescription *font = family && *family ? pango_font_description_from_string(family) : NULL;
+    vte_terminal_set_font(term, font);
+    if (font)
+        pango_font_description_free(font);
+}
+
+/* Applies the theme again to everything that doesn't restyle through CSS:
+ * the terminals and the cairo drawing areas of every window. */
+static void retheme_widget(GtkWidget *w)
+{
+    if (VTE_IS_TERMINAL(w))
+        apply_colors(VTE_TERMINAL(w));
+    else if (GTK_IS_DRAWING_AREA(w))
+        gtk_widget_queue_draw(w);
+    for (GtkWidget *c = gtk_widget_get_first_child(w); c; c = gtk_widget_get_next_sibling(c))
+        retheme_widget(c);
+}
+
+static void on_theme_changed(void *data)
+{
+    GtkApplication *app = data;
+    for (GList *l = gtk_application_get_windows(app); l; l = l->next)
+        retheme_widget(GTK_WIDGET(l->data));  /* the title bar is a child too */
 }
 
 /* ------------------------------------------------------------------ */
@@ -383,10 +413,11 @@ static void refresh_numbers(StWindow *st)
     }
 }
 
-#define PROMPT_RED (GdkRGBA){ 1.0, 0x4f / 255.0, 0x4f / 255.0, 1.0 }  /* as in the app icon */
+/* as in the app icon, which doesn't follow the theme; no theme key fits */
+#define PROMPT_RED (GdkRGBA){ 1.0, 0x4f / 255.0, 0x4f / 255.0, 1.0 }
 
 /*
- * Draws a tab's tile: a small black terminal frame with a red ">" prompt,
+ * Draws a tab's tile: a small terminal frame (in the terminal background) with a red ">" prompt,
  * the tab's number and a "_" cursor, in the row's text colour (bright white
  * for the selected tab). While a program runs the frame stays and its icon
  * is laid over it instead of the prompt and number.
@@ -413,7 +444,8 @@ static void tile_draw(GtkDrawingArea *area, cairo_t *cr, int w, int h, gpointer 
     cairo_arc(cr, x + r,      y + fh - r, r, G_PI / 2, G_PI);
     cairo_arc(cr, x + r,      y + r,      r, G_PI, 3 * G_PI / 2);
     cairo_close_path(cr);
-    cairo_set_source_rgb(cr, 0, 0, 0);
+    GdkRGBA bg = stack_theme_client_rgba(STACK_THEME_TERM_BG);
+    gdk_cairo_set_source_rgba(cr, &bg);
     cairo_fill_preserve(cr);
     gdk_cairo_set_source_rgba(cr, &color);
     cairo_stroke(cr);
@@ -423,7 +455,8 @@ static void tile_draw(GtkDrawingArea *area, cairo_t *cr, int w, int h, gpointer 
     if (g_str_equal(tab->icon_name, ICON_CLAUDE)) {
         /* an eight-spoked asterisk, like the ✳ Claude Code puts in its title */
         const double cx = x + fw / 2.0, cy2 = y + fh / 2.0, rr = 5.5;
-        cairo_set_source_rgb(cr, 0xd9 / 255.0, 0x77 / 255.0, 0x57 / 255.0);
+        GdkRGBA mark = stack_theme_client_rgba(STACK_THEME_TERM_PROMPT);
+        gdk_cairo_set_source_rgba(cr, &mark);
         cairo_set_line_width(cr, 2.0);
         cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
         for (int i = 0; i < 4; i++) {
@@ -461,7 +494,10 @@ static void tile_draw(GtkDrawingArea *area, cairo_t *cr, int w, int h, gpointer 
     char num[8];
     g_snprintf(num, sizeof num, "%d", idx + 1);
     PangoLayout *layout = pango_cairo_create_layout(cr);
-    PangoFontDescription *font = pango_font_description_from_string("Sans Bold");
+    PangoFontDescription *font = pango_font_description_new();
+    const char *family = stack_theme_client_font_family(STACK_THEME_FONT_UI);
+    pango_font_description_set_family(font, family && *family ? family : "Sans");
+    pango_font_description_set_weight(font, PANGO_WEIGHT_BOLD);
     pango_font_description_set_absolute_size(font, (idx < 9 ? 10 : 7.5) * PANGO_SCALE);
     pango_layout_set_font_description(layout, font);
     pango_layout_set_text(layout, num, -1);
@@ -1509,29 +1545,29 @@ static void build_titlebar(StWindow *st)
 /* Window                                                             */
 
 static const char *css =
-    ".st-sidebar { background: " FRAME_COLOR "; }"
+    ".st-sidebar { background: var(--st-frame); }"
     ".st-sidebar scrolledwindow, .st-sidebar viewport, .st-sidebar list"
     "  { background: transparent; }"
-    ".st-sidebar row { padding: 6px 0; margin: 2px 4px; border-radius: 6px; color: #a8a8a6; }"
+    ".st-sidebar row { padding: 6px 0; margin: 2px 4px; border-radius: 6px; color: var(--st-text-dim); }"
     ".st-sidebar .st-parked { margin-bottom: 4px; }"
-    ".st-sidebar .st-dropline { background: #ffffff; border-radius: 1px; }"
+    ".st-sidebar .st-dropline { background: var(--st-text-strong); border-radius: 1px; }"
     ".st-sidebar :drop(active) { box-shadow: none; }"
-    /* no backgrounds: hovered and selected icons are just drawn bright white */
+    /* no backgrounds: hovered and selected icons are just drawn brighter */
     ".st-sidebar row, .st-sidebar row:hover, .st-sidebar row:selected,"
     ".st-sidebar row:selected:hover, .st-sidebar row:focus"
     "  { background: none; box-shadow: none; outline: none; }"
-    ".st-sidebar row:hover, .st-sidebar row:selected { color: #ffffff; }"
-    ".st-activity { font-size: 6pt; color: #e5a50a; margin: 0 2px 0 0; }"
+    ".st-sidebar row:hover, .st-sidebar row:selected { color: var(--st-text-strong); }"
+    ".st-activity { font-size: var(--st-size-tiny); color: var(--st-warning); margin: 0 2px 0 0; }"
     ".st-sidebar .st-add { margin: 0 4px 2px; padding: 2px 0 6px; min-height: 0;"
-    "  border-radius: 6px; color: #a8a8a6; }"
-    ".st-sidebar .st-add:hover { background: none; box-shadow: none; color: #ffffff; }"
-    /* our own frame in the labwc theme's colour: rounded corners and a 4px
+    "  border-radius: 6px; color: var(--st-text-dim); }"
+    ".st-sidebar .st-add:hover { background: none; box-shadow: none; color: var(--st-text-strong); }"
+    /* our own frame in the theme's frame colour: rounded corners and a 4px
      * border around the terminal while the window floats */
     "window.csd { border-radius: 8px; }"
     "window.csd.maximized, window.csd.fullscreen, window.csd.tiled,"
     "window.csd.tiled-top, window.csd.tiled-bottom, window.csd.tiled-left,"
     "window.csd.tiled-right { border-radius: 0; }"
-    ".st-body { background: " FRAME_COLOR "; }"
+    ".st-body { background: var(--st-frame); }"
     "window.csd:not(.maximized):not(.fullscreen):not(.tiled) .st-body"
     "  { padding: 0 4px 4px 0; }"
     /* the terminal inset: rounded all round while the window floats; when
@@ -1539,19 +1575,19 @@ static const char *css =
     ".st-stack { border-radius: 8px; }"
     "window.maximized .st-stack, window.tiled .st-stack { border-radius: 8px 0 0 0; }"
     "window.fullscreen .st-stack { border-radius: 0; }"
-    ".st-titlebar { background: " FRAME_COLOR "; min-height: 29px; }"
-    ".st-title { font-family: Sans; font-size: 9pt; font-weight: bold; color: #eeeeec; }"
-    ".st-title:backdrop { color: #919190; }"
-    ".st-appname { font-family: Sans; font-size: 9pt; color: #a8a8a6; }"
-    ".st-appname:backdrop { color: #919190; }"
+    ".st-titlebar { background: var(--st-frame); min-height: 29px; }"
+    ".st-title { font-family: var(--st-font-ui); font-size: var(--st-size-label); font-weight: bold; color: var(--st-text); }"
+    ".st-title:backdrop { color: var(--st-text-backdrop); }"
+    ".st-appname { font-family: var(--st-font-ui); font-size: var(--st-size-label); color: var(--st-text-dim); }"
+    ".st-appname:backdrop { color: var(--st-text-backdrop); }"
     ".st-wbutton { min-width: 30px; min-height: 29px; padding: 0; margin: 0;"
-    "  border-radius: 0; color: #eeeeec; background: none; box-shadow: none; }"
-    ".st-wbutton:backdrop { color: #919190; }"
-    ".st-wbutton:hover { background: #4c4c4c; }"
-    ".st-wclose:hover { background: #c01c28; color: #ffffff; }"
+    "  border-radius: 0; color: var(--st-text); background: none; box-shadow: none; }"
+    ".st-wbutton:backdrop { color: var(--st-text-backdrop); }"
+    ".st-wbutton:hover { background: var(--st-frame-hover); }"
+    ".st-wclose:hover { background: var(--st-danger); color: var(--st-danger-fill-text); }"
     /* breathing room between the text and the edges of the terminal */
     "vte-terminal { padding: 10px 8px 6px 12px; }"
-    ".st-stack, .st-stack scrollbar { background: #000000; }";
+    ".st-stack, .st-stack scrollbar { background: var(--st-term-bg); }";
 
 static void load_css(void)
 {
@@ -1711,6 +1747,14 @@ static int on_command_line(GApplication *app, GApplicationCommandLine *cl, gpoin
     return 0;
 }
 
+/* The theme's CSS goes in before our own, which refers to it. When the
+ * library is in use it also picks GTK's light or dark variant. */
+static void on_startup(GApplication *app, gpointer data)
+{
+    (void)data;
+    stack_theme_client_init(on_theme_changed, app);
+}
+
 int main(int argc, char **argv)
 {
     for (int i = 1; i < argc; i++)
@@ -1720,6 +1764,7 @@ int main(int argc, char **argv)
         }
     GtkApplication *app = gtk_application_new(APP_ID, G_APPLICATION_HANDLES_COMMAND_LINE);
     gtk_window_set_default_icon_name(APP_ID);
+    g_signal_connect(app, "startup", G_CALLBACK(on_startup), NULL);
     g_signal_connect(app, "command-line", G_CALLBACK(on_command_line), NULL);
     int status = g_application_run(G_APPLICATION(app), argc, argv);
     g_object_unref(app);

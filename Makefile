@@ -1,7 +1,7 @@
 PKGS    = gtk4 vte-2.91-gtk4
 PREFIX ?= $(HOME)/.local
 APP_ID  = nl.davekok.StackTerm
-VERSION = 0.2.2
+VERSION = 0.2.3
 # sizes that get the bolder small icon instead of the scalable one
 SMALL_ICONS = 16 24 32 48
 
@@ -9,7 +9,7 @@ CFLAGS ?= -O2 -g
 CFLAGS += -Wall -Wextra -DVERSION=\"$(VERSION)\" $(shell pkg-config --cflags $(PKGS))
 LDLIBS += $(shell pkg-config --libs $(PKGS)) -lm
 
-stackterm: main.c Makefile
+stackterm: main.c client/stack-theme-client.h client/stack-theme-defaults.h Makefile
 	$(CC) $(CPPFLAGS) $(CFLAGS) -o $@ $< $(LDFLAGS) $(LDLIBS)
 
 # The desktop file must be named after the app ID: on Wayland, panels and

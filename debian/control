@@ -12,6 +12,7 @@ Rules-Requires-Root: no
 Package: stackterm
 Architecture: any
 Depends: ${shlibs:Depends}, ${misc:Depends}
+Recommends: stack-theme
 Description: terminal with vertical tabs
  StackTerm is a small GTK 4 terminal built on VTE. Its tabs sit in a
  vertical strip on the left: an icon per tab shows what runs in it, with a

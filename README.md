@@ -11,10 +11,22 @@ monitor (top, htop, ...) or an orange asterisk for Claude Code. An orange dot
 marks new output in a background tab. Hover an icon to see the tab's title in
 the title bar.
 
-stackterm draws its own title bar and frame in the colours of the labwc
-theme (`#353535`), so the title bar and tab strip form one surface. Drag the
-title bar to move, double-click it to maximize, right-click it for the
-compositor's window menu.
+stackterm draws its own title bar and frame in the theme's frame colour,
+so the title bar and tab strip form one surface. Drag the title bar to
+move, double-click it to maximize, right-click it for the compositor's
+window menu.
+
+## Theme
+
+StackTerm takes its colours from the Stack theme: the title bar, the tab
+strip, and the terminal's text, background, cursor and 16-colour palette
+(Tango in Stack Dark). When libstacktheme (from
+[stack-theme](https://github.com/davekok/stack-theme)) is installed,
+StackTerm follows the theme in `~/.stack/themes/default.stack-theme` and
+changes along with it while it runs; it also sets GTK's light or dark
+variant to match. Without the library it uses the built-in Stack Dark
+colours. The library is loaded at run time, so building StackTerm doesn't
+need it: `client/` holds a copy of its header-only client.
 
 ## Build
 
