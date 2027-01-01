@@ -14,11 +14,11 @@
 #include <unistd.h>
 #include <math.h>
 
-#include "client/stack-theme-client.h"
+#include <stack-ui.h>
 
 #define APP_ID "nl.davekok.StackTerm"
 #ifndef VERSION
-#define VERSION "0.2.3"   /* normally set by the Makefile */
+#define VERSION "0.2.4"   /* normally set by the Makefile */
 #endif
 #define SCROLLBACK_LINES 10000
 #define ICON_SHELL "utilities-terminal-symbolic"
@@ -91,17 +91,17 @@ static void tab_new(StWindow *st, const char *cwd, char **command);
  * and font, from the theme. Again for every terminal when it changes. */
 static void apply_colors(VteTerminal *term)
 {
-    GdkRGBA fg = stack_theme_client_rgba(STACK_THEME_TERM_FG);
-    GdkRGBA bg = stack_theme_client_rgba(STACK_THEME_TERM_BG);
-    GdkRGBA cursor = stack_theme_client_rgba(STACK_THEME_TERM_CURSOR);
+    GdkRGBA fg = stack_ui_theme_rgba(STACK_THEME_TERM_FG);
+    GdkRGBA bg = stack_ui_theme_rgba(STACK_THEME_TERM_BG);
+    GdkRGBA cursor = stack_ui_theme_rgba(STACK_THEME_TERM_CURSOR);
     GdkRGBA palette[16];
     for (int i = 0; i < 16; i++)
-        palette[i] = stack_theme_client_rgba(STACK_THEME_TERM_0 + i);
+        palette[i] = stack_ui_theme_rgba(STACK_THEME_TERM_0 + i);
     vte_terminal_set_colors(term, &fg, &bg, palette, 16);
     vte_terminal_set_color_cursor(term, &cursor);
 
     /* font-term: empty means VTE's default, the system monospace */
-    const char *family = stack_theme_client_font_family(STACK_THEME_FONT_TERM);
+    const char *family = stack_ui_theme_font_family(STACK_THEME_FONT_TERM);
     PangoFontDescription *font = family && *family ? pango_font_description_from_string(family) : NULL;
     vte_terminal_set_font(term, font);
     if (font)
@@ -444,7 +444,7 @@ static void tile_draw(GtkDrawingArea *area, cairo_t *cr, int w, int h, gpointer 
     cairo_arc(cr, x + r,      y + fh - r, r, G_PI / 2, G_PI);
     cairo_arc(cr, x + r,      y + r,      r, G_PI, 3 * G_PI / 2);
     cairo_close_path(cr);
-    GdkRGBA bg = stack_theme_client_rgba(STACK_THEME_TERM_BG);
+    GdkRGBA bg = stack_ui_theme_rgba(STACK_THEME_TERM_BG);
     gdk_cairo_set_source_rgba(cr, &bg);
     cairo_fill_preserve(cr);
     gdk_cairo_set_source_rgba(cr, &color);
@@ -455,7 +455,7 @@ static void tile_draw(GtkDrawingArea *area, cairo_t *cr, int w, int h, gpointer 
     if (g_str_equal(tab->icon_name, ICON_CLAUDE)) {
         /* an eight-spoked asterisk, like the ✳ Claude Code puts in its title */
         const double cx = x + fw / 2.0, cy2 = y + fh / 2.0, rr = 5.5;
-        GdkRGBA mark = stack_theme_client_rgba(STACK_THEME_TERM_PROMPT);
+        GdkRGBA mark = stack_ui_theme_rgba(STACK_THEME_TERM_PROMPT);
         gdk_cairo_set_source_rgba(cr, &mark);
         cairo_set_line_width(cr, 2.0);
         cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
@@ -495,7 +495,7 @@ static void tile_draw(GtkDrawingArea *area, cairo_t *cr, int w, int h, gpointer 
     g_snprintf(num, sizeof num, "%d", idx + 1);
     PangoLayout *layout = pango_cairo_create_layout(cr);
     PangoFontDescription *font = pango_font_description_new();
-    const char *family = stack_theme_client_font_family(STACK_THEME_FONT_UI);
+    const char *family = stack_ui_theme_font_family(STACK_THEME_FONT_UI);
     pango_font_description_set_family(font, family && *family ? family : "Sans");
     pango_font_description_set_weight(font, PANGO_WEIGHT_BOLD);
     pango_font_description_set_absolute_size(font, (idx < 9 ? 10 : 7.5) * PANGO_SCALE);
@@ -1752,7 +1752,7 @@ static int on_command_line(GApplication *app, GApplicationCommandLine *cl, gpoin
 static void on_startup(GApplication *app, gpointer data)
 {
     (void)data;
-    stack_theme_client_init(on_theme_changed, app);
+    stack_ui_theme_init(on_theme_changed, app);
 }
 
 int main(int argc, char **argv)

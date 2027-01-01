@@ -25,12 +25,13 @@ strip, and the terminal's text, background, cursor and 16-colour palette
 StackTerm follows the theme in `~/.stack/themes/default.stack-theme` and
 changes along with it while it runs; it also sets GTK's light or dark
 variant to match. Without the library it uses the built-in Stack Dark
-colours. The library is loaded at run time, so building StackTerm doesn't
-need it: `client/` holds a copy of its header-only client.
+colours. [stack-ui](https://github.com/davekok/stack-ui), the library the
+Stack apps share, loads the theme library at run time, so neither building
+nor running StackTerm needs it.
 
 ## Build
 
-    su -c 'apt install build-essential pkg-config libgtk-4-dev libvte-2.91-gtk4-dev'
+    su -c 'apt install build-essential pkg-config stack-ui-dev libgtk-4-dev libvte-2.91-gtk4-dev'
     make
     ./stackterm
     make install        # to ~/.local: binary, .desktop file and icon
