@@ -4,7 +4,8 @@ A small GTK4 + VTE terminal app with vertical tabs.
 
 ![StackTerm with five tabs: a shell, nano, Claude Code, top and a parked shell](docs/screenshot.png)
 
-Each tab shows as a small terminal frame with its number inside. While a
+Each tab shows as a small terminal frame with its number inside; the number
+stays when the tab moves, and a new tab takes the lowest free one. While a
 full-screen text program runs, the frame shows that program instead: an
 editor (nano, vim, emacs, ...), a file manager (mc, ranger, ...), a system
 monitor (top, htop, ...) or an orange asterisk for Claude Code. An orange dot
@@ -57,7 +58,7 @@ in.
 | Ctrl+Shift+N                | New window                     |
 | Ctrl+PgUp / Ctrl+PgDn       | Previous / next tab            |
 | Ctrl+Shift+PgUp / PgDn      | Move tab up / down             |
-| Alt+1 … Alt+9               | Go to tab 1–9                  |
+| Alt+1 … Alt+9               | Go to the tab with that number |
 | Ctrl+C / Ctrl+V             | Copy (or interrupt) / paste    |
 | Ctrl+Shift+C / Ctrl+Shift+V | Send ^C / ^V to the program    |
 | Ctrl+= / Ctrl+- / Ctrl+0    | Zoom in / out / reset          |
@@ -74,8 +75,11 @@ Middle-click a tab icon to park it at the bottom of the sidebar (several can
 be parked there); middle-click a parked tab to move it back to the end of the
 tabs at the top. Shift+middle-click a tab icon to close it. Middle-click empty
 sidebar space for a new tab.
-Right-click a tab icon for Move to top / up / down / to bottom, Park
-(or Unpark) and Close tab. Tab titles come from the shell's
+Right-click a tab icon for Park (or Unpark), Pin, Close tab, and Move to
+top / up / down / to bottom. A pinned tab moves to the pins at the top,
+above a line; it isn't parked or closed from the sidebar or with Ctrl+W
+(its shell exiting still closes it). Drag a tab in among the pins to pin it,
+or out of them to unpin it. Pins last as long as the window. Tab titles come from the shell's
 window-title escape sequence (Debian's default bash prompt sets it).
 
 ## License

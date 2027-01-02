@@ -1,7 +1,7 @@
-PKGS    = stackui gtk4 vte-2.91-gtk4
+PKGS    = 'stackui >= 0.2.0' gtk4 vte-2.91-gtk4
 PREFIX ?= $(HOME)/.local
 APP_ID  = nl.davekok.StackTerm
-VERSION = 0.2.4
+VERSION = 0.2.5
 # sizes that get the bolder small icon instead of the scalable one
 SMALL_ICONS = 16 24 32 48
 
